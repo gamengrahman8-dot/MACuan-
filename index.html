@@ -728,6 +728,19 @@ window.addEventListener('offline',function(){window.__conn(true)});
 })();
 </script>
 <style>#gbtn,#login .or,#login .seg2,#llink{display:none!important}</style>
+<style>
+#login{position:fixed!important;inset:0!important;background:#000!important;overflow:auto;color:#fff}
+#login .aur,#login .orbit{display:none!important}
+#login .lgw{width:100%!important;max-width:460px!important;margin:auto}
+#login .lgc{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;width:100%!important;max-width:100%!important;color:#fff!important}
+#login .lgc p,#login .logo,#login .mut,#login #lfg,#login #lpv{color:#fff!important}
+#login input{background:#141414!important;color:#fff!important;border:1px solid #333!important;height:54px;width:100%}
+#login #lin,#login .vbtn{height:54px;width:100%;margin-top:12px}
+#vbox{display:flex;flex-direction:column;gap:6px;text-align:center}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+::-webkit-scrollbar{width:0;height:0}
+</style>
 <div id="login" class="hide">
   <div class="aur"><i></i><i></i><i></i></div>
   <div class="orbit o1"><i></i></div><div class="orbit o2"><i></i></div><div class="orbit o3"><i></i></div>
@@ -737,7 +750,7 @@ window.addEventListener('offline',function(){window.__conn(true)});
     <button id="gbtn"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.700 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.800 6C12.300 13.600 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.500H24v9h12.700c-.6 3-2.300 5.500-4.800 7.200l7.600 5.900c4.400-4.100 7-10.100 7-17.600z"/><path fill="#FBBC05" d="M10.400 28.700c-.5-1.400-.8-3-.8-4.700s.3-3.200.8-4.700l-7.800-6C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.700l7.800-6z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.700-4.200-13.600-9.900l-7.800 6C6.500 42.600 14.600 48 24 48z"/></svg>ادامه با حساب گوگل</button>
     <div class="or"><span>یا با ایمیل</span></div>
     <div class="seg2"><button id="mIn" class="on">ورود</button><button id="mUp">ساخت حساب</button></div>
-    <input id="lem" type="text" placeholder="شماره موبایل یا ایمیل" autocomplete="username" style="direction:ltr;margin-bottom:10px">
+    <input id="lem" type="text" placeholder="ایمیل" autocomplete="username" style="direction:ltr;margin-bottom:10px">
     <div class="pw"><input id="lpw" type="password" placeholder="رمز عبور" autocomplete="current-password" style="direction:ltr"><button id="eye" type="button" aria-label="نمایش رمز">👁</button></div>
     <button class="btn lgo" id="lin">ورود</button>
     <button id="lfg" class="mut" style="margin-top:12px;text-decoration:underline">فراموشی رمز عبور</button>
@@ -845,7 +858,7 @@ try{
 }
 const [FA,FU,FD]=FBM;
 const {initializeApp}=FA;
-const {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signInAnonymously,signInWithCredential,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,deleteUser}=FU;
+const {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signInAnonymously,signInWithCredential,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,deleteUser,sendEmailVerification}=FU;
 const {getDatabase,ref,get,onValue,onChildAdded,onChildChanged,onChildRemoved,query,orderByKey,startAt,endAt,limitToLast,serverTimestamp,onDisconnect,runTransaction,set:_set,update:_update,push:_push,remove:_remove}=FD;
 
 let GUEST=false,_gt=0,HANDOFF=false;
@@ -1115,19 +1128,51 @@ const PHONE_DOMAIN='@phone.macuan.vercel.app';
 const loginId=v=>{const p=phoneOf(v);return p?p+PHONE_DOMAIN:v};
 const emailAuth=async()=>{
   const raw=$('lem').value.trim(),em=loginId(raw),pw=$('lpw').value,le=$('lerr');le.style.color='';le.textContent='';
-  if(!raw||!pw){le.textContent='شماره موبایل و رمز را وارد کن';return}
+  if(!raw||!pw){le.textContent='ایمیل و رمز را وارد کن';return}
   if(pw.length<6){le.textContent='رمز حداقل ۶ حرف یا عدد باشد';return}
   $('lin').disabled=true;
   try{
     try{await signInWithEmailAndPassword(auth,em,pw)}
     catch(e){
       if(e.code!=='auth/invalid-credential'&&e.code!=='auth/user-not-found')throw e;
+      if(phoneOf(raw))throw e;
       await createUserWithEmailAndPassword(auth,em,pw).catch(x=>{throw x.code==='auth/email-already-in-use'?e:x});
     }
     try{localStorage.setItem('mc_lastid',raw)}catch(e){}
   }catch(e){le.textContent=authErr(e)}
   $('lin').disabled=false;
 };
+auth.languageCode='fa';
+let vTimer=0;
+const needsVerify=u=>!!u.email&&!u.emailVerified&&!u.email.endsWith(PHONE_DOMAIN);
+function showVerify(u){
+  $('app').classList.add('hide');$('login').classList.remove('hide');
+  const card=document.querySelector('#login .lgc');
+  [...card.children].forEach(x=>{if(x.id!=='vbox'&&!x.classList.contains('logo'))x.style.display='none'});
+  let box=$('vbox');if(box)box.remove();
+  box=el('div');box.id='vbox';
+  const msg=el('div','err');
+  const info=el('div',null,'لینک تأیید به این ایمیل فرستاده می‌شود. روی لینک بزن و برگرد؛ خودکار وارد می‌شوی. پوشه‌ی هرزنامه (Spam) را هم ببین.');
+  const addr=el('b',null,u.email);addr.style.direction='ltr';
+  const ok=el('button','btn vbtn','تأیید کردم'),again=el('button','btn g vbtn','ارسال دوباره'),other=el('button','btn g vbtn','ایمیل دیگر');
+  const check=async loud=>{
+    try{await u.reload();if(u.emailVerified){clearInterval(vTimer);await u.getIdToken(true);location.reload();return}
+      if(loud)msg.textContent='هنوز تأیید نشده؛ لینک داخل ایمیل را بزن'}
+    catch(e){if(loud)msg.textContent='اتصال برقرار نشد؛ دوباره تلاش کن'}
+  };
+  const send=async force=>{
+    const k='mc_vsent_'+u.uid;
+    try{if(!force&&Date.now()-Number(localStorage.getItem(k)||0)<600000)return}catch(e){}
+    try{await sendEmailVerification(u);try{localStorage.setItem(k,Date.now())}catch(e){}msg.textContent='لینک فرستاده شد'}
+    catch(e){msg.textContent=e.code==='auth/too-many-requests'?'چند دقیقه بعد دوباره بزن':'ارسال نشد: '+e.code}
+  };
+  ok.onclick=()=>check(true);again.onclick=()=>send(true);
+  other.onclick=()=>{clearInterval(vTimer);signOut(auth).finally(()=>location.reload())};
+  box.append(info,addr,ok,again,other,msg);card.append(box);
+  clearInterval(vTimer);vTimer=setInterval(()=>check(false),4000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});
+  send(false);
+}
 let lmode='in';
 const setMode=m=>{lmode=m;$('mIn').classList.toggle('on',m==='in');$('mUp').classList.toggle('on',m==='up');$('lin').textContent=m==='in'?'ورود':'ساخت حساب';$('lpw').autocomplete=m==='in'?'current-password':'new-password';$('lerr').textContent=''};
 $('mIn').onclick=()=>setMode('in');$('mUp').onclick=()=>setMode('up');
@@ -1176,6 +1221,7 @@ onAuthStateChanged(auth,async u=>{
   if(!u){uid=null;$('login').classList.remove('hide');$('app').classList.add('hide');return}
   if(u.isAnonymous){signOut(auth).catch(()=>{});$('login').classList.remove('hide');$('app').classList.add('hide');return}
   if(false){GUEST=true;uid=u.uid;me={name:'مهمان',photo:'',bio:'',username:''};$('login').classList.add('hide');$('app').classList.remove('hide');startGuest();return}
+  if(needsVerify(u)){await u.reload().catch(()=>{});if(needsVerify(u)){showVerify(u);return}await u.getIdToken(true).catch(()=>{})}
   GUEST=false;
   uid=u.uid;
   try{if((await get(ref(db,'banned/'+uid))).val()){await signOut(auth);$('lerr').textContent='حساب شما توسط مدیریت مسدود شده است';return}}catch(e){}
