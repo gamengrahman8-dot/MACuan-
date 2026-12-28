@@ -727,7 +727,7 @@ setTimeout(function(){if(!window.__fbok)window.__shell()},1000);
 window.addEventListener('offline',function(){window.__conn(true)});
 })();
 </script>
-<style>#gbtn,#login .or{display:none!important}</style>
+<style>#gbtn,#login .or,#login .seg2,#llink{display:none!important}</style>
 <div id="login" class="hide">
   <div class="aur"><i></i><i></i><i></i></div>
   <div class="orbit o1"><i></i></div><div class="orbit o2"><i></i></div><div class="orbit o3"><i></i></div>
@@ -926,15 +926,16 @@ async function copyT(t){try{await navigator.clipboard.writeText(t)}catch(e){cons
 
 /* ---------- themes & backgrounds ---------- */
 let _batLow=false;
-let S={theme:'telegram',bg:'macuan',fs:18,snd:true,bgImg:'',mode:'dark',lang:'en',eco:'off',ecoAnim:true,ecoBlur:true,ecoVib:true};
+let S={theme:'telegram',bg:'macuan',fs:18,snd:true,bgImg:'',mode:'dark',lang:'fa',eco:'off',ecoAnim:true,ecoBlur:true,ecoVib:true};
 try{S={...S,...JSON.parse(localStorage.getItem('mc_set2')||'{}')}}catch(e){}
 if(S.v12!==1){S.bg='macuan';S.bgImg='';S.v12=1;try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){}}
 if(!S.v8){S.v8=1;if(S.bg==='black'||S.bg==='emoji')S.bg='tg';try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){}}
 if(!S.v9){S.v9=1;S.theme='telegram';S.bg='tg';if(!(S.fs>=18))S.fs=18;try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){}}
-if(S.v16!==1){S.v16=1;S.lang='en';try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){}}
+if(S.v17!==1){S.v17=1;S.lang='fa';try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){}}
+if(S.v16!==1){S.v16=1;S.lang='fa';try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){}}
 if(S.v14!==1){S.v14=1;S.bg='macuan';S.bgImg='';try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){}}
-const LANG=S.lang||'en',LOC=({fa:'fa-IR',en:'en-US',ar:'ar-SA',tr:'tr-TR',ru:'ru-RU',es:'es-ES',fr:'fr-FR',de:'de-DE'})[LANG0()]||'en-US',RTL=LANG==='fa'||LANG==='ar';
-function LANG0(){return S.lang||'en'}
+const LANG=S.lang||'fa',LOC=({fa:'fa-IR',en:'en-US',ar:'ar-SA',tr:'tr-TR',ru:'ru-RU',es:'es-ES',fr:'fr-FR',de:'de-DE'})[LANG0()]||'en-US',RTL=LANG==='fa'||LANG==='ar';
+function LANG0(){return S.lang||'fa'}
 document.documentElement.lang=LANG;document.documentElement.dir=RTL?'rtl':'ltr';
 const saveS=()=>{try{localStorage.setItem('mc_set2',JSON.stringify(S))}catch(e){toast('حجم عکس برای ذخیره زیاد است')}};
 const THEMES={
@@ -1112,18 +1113,30 @@ const authErr=e=>e.code==='auth/quota-exceeded'?'سهمیه‌ی ارسال ای
 const phoneOf=v=>{const d=String(v).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[\s-]/g,''),m=d.match(/^(?:\+98|0098|98|0)?(9\d{9})$/);return m?'0'+m[1]:''};
 const PHONE_DOMAIN='@phone.macuan.vercel.app';
 const loginId=v=>{const p=phoneOf(v);return p?p+PHONE_DOMAIN:v};
-const emailAuth=async mode=>{
-  const em=loginId($('lem').value.trim()),pw=$('lpw').value,le=$('lerr');le.style.color='';le.textContent='';
-  if(!em||!pw){le.textContent='شماره موبایل (یا ایمیل) و رمز عبور را وارد کن';return}
-  try{if(mode==='up'){try{await createUserWithEmailAndPassword(auth,em,pw)}catch(e){if(e.code==='auth/email-already-in-use')await signInWithEmailAndPassword(auth,em,pw);else throw e}}else await signInWithEmailAndPassword(auth,em,pw)}catch(e){le.textContent=authErr(e)}
+const emailAuth=async()=>{
+  const raw=$('lem').value.trim(),em=loginId(raw),pw=$('lpw').value,le=$('lerr');le.style.color='';le.textContent='';
+  if(!raw||!pw){le.textContent='شماره موبایل و رمز را وارد کن';return}
+  if(pw.length<6){le.textContent='رمز حداقل ۶ حرف یا عدد باشد';return}
+  $('lin').disabled=true;
+  try{
+    try{await signInWithEmailAndPassword(auth,em,pw)}
+    catch(e){
+      if(e.code!=='auth/invalid-credential'&&e.code!=='auth/user-not-found')throw e;
+      await createUserWithEmailAndPassword(auth,em,pw).catch(x=>{throw x.code==='auth/email-already-in-use'?e:x});
+    }
+    try{localStorage.setItem('mc_lastid',raw)}catch(e){}
+  }catch(e){le.textContent=authErr(e)}
+  $('lin').disabled=false;
 };
 let lmode='in';
 const setMode=m=>{lmode=m;$('mIn').classList.toggle('on',m==='in');$('mUp').classList.toggle('on',m==='up');$('lin').textContent=m==='in'?'ورود':'ساخت حساب';$('lpw').autocomplete=m==='in'?'current-password':'new-password';$('lerr').textContent=''};
 $('mIn').onclick=()=>setMode('in');$('mUp').onclick=()=>setMode('up');
 $('eye').onclick=()=>{const p=$('lpw');p.type=p.type==='password'?'text':'password'};
-$('lin').onclick=()=>emailAuth(lmode);
+$('lin').onclick=()=>emailAuth();
+$('lin').textContent='ورود';
+try{$('lem').value=localStorage.getItem('mc_lastid')||''}catch(e){}
 $('lem').onkeydown=e=>{if(e.key==='Enter')$('lpw').focus()};
-$('lpw').onkeydown=e=>{if(e.key==='Enter')emailAuth(lmode)};
+$('lpw').onkeydown=e=>{if(e.key==='Enter')emailAuth()};
 $('lfg').onclick=async()=>{
   const em=$('lem').value.trim(),le=$('lerr');le.style.color='';
   if(!em){le.textContent='ابتدا ایمیل را وارد کن';return}
